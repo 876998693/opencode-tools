@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline' 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://qt.gtimg.cn; img-src 'self' data:;">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="X-Frame-Options" content="DENY">
+<meta http-equiv="Referrer-Policy" content="no-referrer">
+<meta name="referrer" content="no-referrer">
+<title>Opencode 命令工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #F5F6FA;
+  color: #1D2129;
+  padding: 24px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+h1 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1D2129;
+}
+.card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: none;
+}
+.card h2 { font-size: 14px; font-weight: 600; margin-bottom: 0; color: #1D2129; }
+.desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #4E5969;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  background: transparent;
+  border-radius: 6px;
+  border: none;
+}
+.desc input.cmd-input {
+  display: inline-block;
+  border: 1px solid #F0F1F3;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+  min-width: 72px;
+  max-width: 180px;
+  color: #1D2129;
+  font-weight: 500;
+  transition: border-color .2s;
+  margin: 0 1px;
+  vertical-align: baseline;
+  position: relative;
+  top: 0;
+}
+.desc input.cmd-input:focus {
+  outline: none;
+  border-color: #3D5EFF;
+  box-shadow: none;
+}
+.desc input.cmd-input::placeholder {
+  color: #C9CDD4;
+  font-weight: 400;
+  font-size: 12px;
+}
+.cmd-box {
+  background: #1E2233;
+  color: #C8D0E0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-family: "SFMono-Regular", "Menlo", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.btn-row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.btn {
+  border: none;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .2s;
+  font-weight: 500;
+}
+.btn-copy { background: #3D5EFF; color: #fff; }
+.btn-copy:hover { background: #2F4FE0; box-shadow: 0 2px 8px rgba(61,94,255,.25); }
+.btn-copy.copied { background: #00B42A; }
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1D2129; color: #fff; padding: 8px 20px; border-radius: 6px;
+  font-size: 12px; opacity: 0; transition: opacity .3s;
+  pointer-events: none; z-index: 999;
+}
+.toast.show { opacity: 1; }
+.filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.filter-bar .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-bar .tag {
+  font-size: 12px; padding: 4px 14px; border-radius: 4px;
+  border: 1px solid transparent; background: transparent; cursor: pointer;
+  transition: all .2s; user-select: none; color: #4E5969;
+}
+.filter-bar .tag.active { background: #3D5EFF; color: #fff; border-color: #3D5EFF; font-weight: 500; }
+.filter-bar .tag:hover:not(.active) { color: #3D5EFF; border-color: #3D5EFF; }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.card-header h2 { font-size: 14px; color: #1D2129; margin: 0; }
+.card-header .btn-group { display: flex; gap: 2px; }
+.btn-add-entry { background: none; border: none; color: #86909C; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; line-height: 1; }
+.btn-add-entry:hover { color: #3D5EFF; background: transparent; }
+.btn-clear-card { background: none; border: none; color: #C9CDD4; cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px; line-height: 1; }
+.btn-clear-card:hover { color: #F59E0B; background: transparent; }
+.filter-bar .tag.cat-tag { background: transparent; border-color: transparent; color: #4E5969; font-weight: 500; }
+.filter-bar .tag.cat-tag.active { background: #3D5EFF; color: #fff; }
+.stock-entry { margin-bottom: 8px; border: none; border-radius: 6px; padding: 0; background: transparent; display: flex; align-items: flex-start; gap: 8px; }
+.stock-entry:last-child { margin-bottom: 0; }
+.stock-fields { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 14px; background: #F7F8FA; border-radius: 6px; }
+.stock-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; min-width: 0; }
+.stock-label { font-size: 11px; color: #86909C; white-space: nowrap; font-weight: 500; }
+.stock-input-row { display: flex; align-items: center; gap: 0; }
+.stock-input-row .stock-input { flex: 1; border-radius: 6px 0 0 6px; }
+.stock-unit { font-size: 12px; color: #86909C; padding: 4px 8px; border: 1px solid #F0F1F3; border-left: none; border-radius: 0 6px 6px 0; background: #FAFBFC; white-space: nowrap; }
+.stock-input { display: block; width: 100%; min-width: unset; max-width: unset; border: 1px solid #F0F1F3; border-radius: 6px; padding: 4px 10px; font-size: 13px; font-family: inherit; background: #fff; color: #1D2129; transition: border-color .2s; }
+.stock-input:focus { outline: none; border-color: #3D5EFF; box-shadow: none; }
+.stock-error { color: #F53F3F; font-size: 11px; line-height: 1.4; display: none; margin-top: 2px; }
+.btn-del-stock { background: none; border: none; color: #C9CDD4; cursor: pointer; font-size: 14px; padding: 2px 4px; line-height: 1; flex-shrink: 0; margin-top: 16px; }
+.btn-fill { background: #3D5EFF; color: #fff; font-size: 12px; padding: 4px 12px; border-radius: 4px; cursor: pointer; margin-top: 16px; }
+.btn-fill:hover { background: #2F4FE0; }
+.stock-name-display { font-size: 12px; color: #4E5969; padding: 4px 8px; background: #F0F2FF; border-radius: 4px; white-space: nowrap; display: inline-flex; align-items: center; min-height: 28px; margin-top: 16px; }
+.btn-add-stock { border: 1px dashed #D0D3D8; border-radius: 6px; background: transparent; color: #86909C; padding: 5px 14px; font-size: 12px; cursor: pointer; transition: all .2s; font-weight: 400; }
+.btn-history { background: #F7F8FA; color: #4E5969; border: 1px solid #E5E6EB; }
+.btn-history:hover { border-color: #3D5EFF; color: #3D5EFF; background: #F0F2FF; }
+.btn-save-history { background: #00B42A; color: #fff; }
+.btn-save-history:hover { background: #009A25; box-shadow: 0 2px 8px rgba(0,180,42,.25); }
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(29,33,41,.5); z-index: 1000; justify-content: center; align-items: center; }
+.modal-overlay.open { display: flex; }
+.modal-content { background: #fff; border-radius: 12px; width: 90%; max-width: 680px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 8px 40px rgba(0,0,0,.12); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #F0F1F3; }
+.modal-header h3 { font-size: 15px; font-weight: 600; color: #1D2129; margin: 0; }
+.modal-close { background: none; border: none; font-size: 18px; color: #86909C; cursor: pointer; padding: 0 4px; line-height: 1; }
+.modal-close:hover { color: #1D2129; }
+.modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+.modal-footer { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid #F0F1F3; }
+.modal-empty { text-align: center; color: #C9CDD4; font-size: 13px; padding: 40px 0; }
+.modal-footer .btn { font-size: 13px; padding: 6px 18px; }
+.btn-add-stock:hover { border-color: #3D5EFF; color: #3D5EFF; background: transparent; }
+.btn-del-card { background: none; border: none; color: #C9CDD4; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; line-height: 1; }
+.btn-del-card:hover { color: #F53F3F; background: transparent; }
+.entries { margin-bottom: 4px; }
+.task-entry { margin-bottom: 6px; border: none; border-radius: 6px; padding: 8px 12px; background: transparent; }
+.task-entry:hover { background: #FAFBFC; }
+.task-entry:last-child { margin-bottom: 0; }
+.entry-header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.entry-num { font-size: 11px; font-weight: 500; color: #3D5EFF; background: transparent; padding: 0; border-radius: 0; }
+.btn-del-entry { background: none; border: none; color: transparent; cursor: pointer; font-size: 14px; padding: 0 4px; line-height: 1; }
+.task-entry:hover .btn-del-entry { color: #C9CDD4; }
+.btn-del-entry:hover { color: #F53F3F !important; }
+.task-entry .desc { margin-bottom: 0; }
+.desc-fields {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #F7F8FA;
+  border-radius: 6px;
+}
+.desc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.desc-field-label {
+  font-size: 11px;
+  color: #86909C;
+  font-weight: 500;
+}
+.desc-field .cmd-input {
+  display: block;
+  width: 100%;
+  min-width: unset;
+  max-width: unset;
+  border: 1px solid #F0F1F3;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+  color: #1D2129;
+  transition: border-color .2s;
+  top: 0;
+}
+.desc-field .cmd-input:focus {
+  outline: none;
+  border-color: #3D5EFF;
+  box-shadow: none;
+}
+@media (max-width: 600px) {
+  body { padding: 12px; }
+  .desc-fields, .stock-fields { flex-direction: column; gap: 8px; }
+  .desc-field, .stock-field { flex: 1 1 100%; min-width: 0; }
+  .stock-fields { flex-wrap: wrap; }
+  .stock-input-row .stock-input { min-width: 0; }
+  .stock-entry { flex-direction: column; }
+  .btn-del-stock { margin-top: 0; align-self: flex-end; }
+  .card .btn-row { flex-wrap: wrap; gap: 6px; }
+  .card .btn-row .btn { flex: 1; min-width: 100px; }
+  .cmd-box { font-size: 11px; padding: 10px 12px; }
+  .btn { padding: 4px 10px; font-size: 11px; }
+  .filter-bar .tag { padding: 3px 10px; font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<h1>📋 Opencode 命令工具</h1>
+
+<div class="filter-bar" id="filterBar">
+  <div class="filter-row" id="filterCategoryRow"></div>
+  <div class="filter-row" id="filterSectionRow"></div>
+</div>
+
+<!-- ===== 1. 需求变更 ===== -->
+<div class="card" data-category="日常工作" data-section="需求变更">
+  <div class="card-header">
+    <h2>需求变更</h2>
+    <div class="btn-group">
+      <button class="btn btn-add-entry" onclick="addEntry(this)" title="新增任务">新增</button>
+      <button class="btn btn-clear-card" onclick="clearCardInputs(this)" title="清空输入">清空</button><button class="btn btn-del-card" onclick="delCard(this)" title="删除卡片">✕</button>
+    </div>
+  </div>
+  <div class="entries">
+    <div class="task-entry" data-entry="1">
+      <div class="entry-header"><span class="entry-num">任务1</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button></div>
+      <div class="desc" id="d1">
+        /Users/lizonghan/Downloads/opencode日常/命令记录.md 用这个里面的需求变更命令处理<span class="iv" data-id="i1"></span>的数据
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn btn-copy" onclick="copyCardEntries(this)">📋 复制命令</button></div>
+</div>
+
+<!-- ===== 2. 验收文件周报、实施方案处理 ===== -->
+<div class="card" data-category="日常工作" data-section="验收处理">
+  <div class="card-header">
+    <h2>验收文件周报、实施方案处理</h2>
+    <div class="btn-group">
+      <button class="btn btn-add-entry" onclick="addEntry(this)" title="新增任务">新增</button>
+      <button class="btn btn-clear-card" onclick="clearCardInputs(this)" title="清空输入">清空</button><button class="btn btn-del-card" onclick="delCard(this)" title="删除卡片">✕</button>
+    </div>
+  </div>
+  <div class="entries">
+    <div class="task-entry" data-entry="1">
+      <div class="entry-header"><span class="entry-num">任务1</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button></div>
+      <div class="desc" id="d2">
+        /Users/lizonghan/Downloads/opencode日常/命令记录.md 用这个里面的周报和实施方案验收文件命令处理<span class="iv" data-id="i2"></span>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn btn-copy" onclick="copyCardEntries(this)">📋 复制命令</button></div>
+</div>
+
+<!-- ===== 3. 规范要求 ===== -->
+<div class="card" data-category="日常工作" data-section="规范要求">
+  <div class="card-header">
+    <h2>规范要求</h2>
+    <div class="btn-group">
+      <button class="btn btn-add-entry" onclick="addEntry(this)" title="新增任务">新增</button>
+      <button class="btn btn-clear-card" onclick="clearCardInputs(this)" title="清空输入">清空</button><button class="btn btn-del-card" onclick="delCard(this)" title="删除卡片">✕</button>
+    </div>
+  </div>
+  <div class="entries">
+    <div class="task-entry" data-entry="1">
+      <div class="entry-header"><span class="entry-num">任务1</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button></div>
+      <div class="desc" id="d3">
+        /Users/lizonghan/Downloads/opencode日常/命令记录.md 用这个里面的规范要求命令，把图片中的内容按具体位置新增进腾讯文档 https://docs.qq.com/smartsheet/DWkFFa1BCa2VXWVZC 规范要求表单中，每条数据的图片都放进这张图，图片是下载目录下的<span class="iv" data-id="i3"></span>文件
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn btn-copy" onclick="copyCardEntries(this)">📋 复制命令</button></div>
+</div>
+
+<!-- ===== 4. 工作日志 ===== -->
+<div class="card" data-category="日常工作" data-section="工作日志">
+  <div class="card-header">
+    <h2>工作日志</h2>
+    <div class="btn-group">
+      <button class="btn btn-add-entry" onclick="addEntry(this)" title="新增任务">新增</button>
+      <button class="btn btn-clear-card" onclick="clearCardInputs(this)" title="清空输入">清空</button><button class="btn btn-del-card" onclick="delCard(this)" title="删除卡片">✕</button>
+    </div>
+  </div>
+  <div class="entries">
+    <div class="task-entry" data-entry="1">
+      <div class="entry-header"><span class="entry-num">任务1</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button></div>
+      <div class="desc" id="d4">
+        /Users/lizonghan/Downloads/opencode日常/命令记录.md 用这个里面的工作日志命令，在工作日志表单中新增一条数据，日期默认今天，涉及系统<span class="iv" data-id="i4a"></span>，延期类型<span class="iv" data-id="i4b"></span>，具体问题描述<span class="iv" data-id="i4c"></span>，影响范围<span class="iv" data-id="i4d"></span>天，图片在下载目录下，文件名叫<span class="iv" data-id="i4e"></span>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn btn-copy" onclick="copyCardEntries(this)">📋 复制命令</button></div>
+</div>
+
+<!-- ===== 5. 评审问题录入tower ===== -->
+<div class="card" data-category="日常工作" data-section="评审录入">
+  <div class="card-header">
+    <h2>评审问题录入tower</h2>
+    <div class="btn-group">
+      <button class="btn btn-add-entry" onclick="addEntry(this)" title="新增任务">新增</button>
+      <button class="btn btn-clear-card" onclick="clearCardInputs(this)" title="清空输入">清空</button><button class="btn btn-del-card" onclick="delCard(this)" title="删除卡片">✕</button>
+    </div>
+  </div>
+  <div class="entries">
+    <div class="task-entry" data-entry="1">
+      <div class="entry-header"><span class="entry-num">任务1</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button></div>
+      <div class="desc" id="d5">
+        把https://docs.qq.com/doc/DWmZsYXdIdnJyVVhP 中的<span class="iv" data-id="i5"></span> 用/Users/lizonghan/Downloads/opencode日常/命令记录.md中的评审问题记录命令录入到https://docs.qq.com/sheet/DWkJ3dFh5WW5ReFJD?tab=BB08J2中
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn btn-copy" onclick="copyCardEntries(this)">📋 复制命令</button></div>
+</div>
+
+<!-- ===== 6. 周报新增一周 ===== -->
+<div class="card" data-category="日常工作" data-section="周报新增">
+  <div class="card-header">
+    <h2>周报新增一周</h2>
+    <div class="btn-group">
+      <button class="btn btn-add-entry" onclick="addEntry(this)" title="新增任务">新增</button>
+      <button class="btn btn-clear-card" onclick="clearCardInputs(this)" title="清空输入">清空</button><button class="btn btn-del-card" onclick="delCard(this)" title="删除卡片">✕</button>
+    </div>
+  </div>
+  <div class="entries">
+    <div class="task-entry" data-entry="1">
+      <div class="entry-header"><span class="entry-num">任务1</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button></div>
+      <div class="desc" id="d6">
+        /Users/lizonghan/Downloads/opencode日常/命令记录.md 用这个里面的周报新增一周命令处理<span class="iv" data-id="i6"></span>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn btn-copy" onclick="copyCardEntries(this)">📋 复制命令</button></div>
+</div>
+
+<!-- ===== 7. 合并周报 ===== -->
+<div class="card" data-category="日常工作" data-section="合并周报">
+  <div class="card-header">
+    <h2>合并周报</h2>
+    <div class="btn-group">
+      <button class="btn btn-add-entry" onclick="addEntry(this)" title="新增任务">新增</button>
+      <button class="btn btn-clear-card" onclick="clearCardInputs(this)" title="清空输入">清空</button><button class="btn btn-del-card" onclick="delCard(this)" title="删除卡片">✕</button>
+    </div>
+  </div>
+  <div class="entries">
+    <div class="task-entry" data-entry="1">
+      <div class="entry-header"><span class="entry-num">任务1</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button></div>
+      <div class="desc" id="d7">
+        /Users/lizonghan/Downloads/opencode日常/命令记录.md 用这个里面的合并周报命令处理<span class="iv" data-id="i7a"></span><span class="iv" data-id="i7b"></span>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn btn-copy" onclick="copyCardEntries(this)">📋 复制命令</button></div>
+</div>
+
+<!-- ===== 8. 持仓分析 ===== -->
+<div class="card" data-category="股票" data-section="持仓分析">
+  <div class="card-header">
+    <h2>持仓分析</h2>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn btn-history" onclick="openHistoryModal()">📂 历史股票</button>
+      <button class="btn" style="background:#F0F1F3;color:#4E5969" onclick="clearCardInputs(this)">清空输入</button>
+    </div>
+  </div>
+  <div class="desc" style="margin-bottom:0">
+    用/Users/lizonghan/Downloads/opencode日常/命令记录.md中的持仓分析命令分析并且执行第二部分，若第三部分满足条件也执行
+  </div>
+  <div class="stock-entries" id="stockEntries" style="margin-top:10px">
+    <div class="stock-entry" data-stock="1">
+      <div class="stock-fields">
+        <div class="stock-field">
+          <span class="stock-label">股票代码</span>
+          <input class="stock-input stock-name" placeholder="股票代码">
+          <span class="stock-error">股票代码必须为6位数字</span>
+        </div>
+        <div class="stock-field">
+          <span class="stock-label">数量</span>
+          <div class="stock-input-row">
+            <input class="stock-input stock-qty" placeholder="数量">
+            <span class="stock-unit">(手)</span>
+          </div>
+        </div>
+        <div class="stock-field">
+          <span class="stock-label">成本价</span>
+          <input class="stock-input stock-price" placeholder="成本价">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row" style="margin-top:10px;justify-content:space-between">
+    <button class="btn btn-add-stock" onclick="addStockEntry()">新增</button>
+    <button class="btn btn-copy" onclick="copyStockCommand()">📋 复制命令</button>
+  </div>
+</div>
+
+<!-- inputs (hidden, for values) -->
+<div style="display:none">
+  <input id="i1" value="" oninput="syncAll()" placeholder="https://...">
+  <input id="i2" value="" oninput="syncAll()" placeholder="系统名称">
+  <input id="i3" value="" oninput="syncAll()" placeholder="图片文件名">
+  <input id="i4a" value="" oninput="syncAll()" placeholder="系统">
+  <input id="i4b" value="" oninput="syncAll()" placeholder="类型">
+  <input id="i4c" value="" oninput="syncAll()" placeholder="问题描述">
+  <input id="i4d" value="" oninput="syncAll()" placeholder="天数">
+  <input id="i4e" value="" oninput="syncAll()" placeholder="文件名">
+  <input id="i5" value="" oninput="syncAll()" placeholder="如：0610药库组内复评">
+  <input id="i6" value="" oninput="syncAll()" placeholder="docx路径">
+  <input id="i7a" value="" oninput="syncAll()">
+  <input id="i7b" value="" oninput="syncAll()">
+</div>
+
+<!-- overlay input layer -->
+<div id="overlayLayer" style="position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:9999"></div>
+
+<div class="modal-overlay" id="historyModal" onclick="if(event.target===this)closeHistoryModal()">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>📂 历史股票</h3>
+      <button class="modal-close" onclick="closeHistoryModal()">✕</button>
+    </div>
+    <div class="modal-body" id="historyModalBody">
+      <div class="modal-empty" id="historyEmpty">暂无历史股票数据</div>
+      <div id="historyEntries"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-history" onclick="addHistoryStockEntry()" style="margin-right:auto">新增</button>
+      <button class="btn btn-save-history" onclick="saveHistoryChanges()">💾 保存修改</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function $(id) { return document.getElementById(id); }
+
+let entryIdCounter = 1;
+
+function initInputsForContainer(container) {
+  container.querySelectorAll('.iv').forEach(span => {
+    const id = span.dataset.id;
+    if ($('IN_' + id)) return;
+    const inp = document.createElement('input');
+    inp.className = 'cmd-input';
+    inp.id = 'IN_' + id;
+    inp.placeholder = '';
+    if (span.dataset.placeholder) {
+      inp.dataset.placeholder = span.dataset.placeholder;
+    }
+    inp.oninput = function() {
+      const hidden = $(id);
+      if (hidden) hidden.value = this.value;
+    };
+    span.parentNode.insertBefore(inp, span.nextSibling);
+    span.style.display = 'none';
+  });
+}
+
+function initInputs() {
+  initInputsForContainer(document);
+}
+
+function renderDescForms() {
+  document.querySelectorAll('.task-entry').forEach(entry => {
+    const desc = entry.querySelector('.desc');
+    if (!desc || desc.dataset.rendered === 'true') return;
+    const inputs = desc.querySelectorAll('.cmd-input');
+    if (inputs.length === 0) return;
+    desc.dataset.rendered = 'true';
+    const formDiv = document.createElement('div');
+    formDiv.className = 'desc-fields';
+    inputs.forEach(inp => {
+      const syncId = inp.id.replace('IN_', '');
+      const hidden = $(syncId);
+      const fieldDiv = document.createElement('div');
+      fieldDiv.className = 'desc-field';
+      const label = document.createElement('label');
+      label.className = 'desc-field-label';
+      label.textContent = (hidden && hidden.placeholder) || inp.dataset.placeholder || '输入';
+      fieldDiv.appendChild(label);
+      fieldDiv.appendChild(inp);
+      formDiv.appendChild(fieldDiv);
+    });
+    desc.parentNode.insertBefore(formDiv, desc.nextSibling);
+  });
+}
+
+function getDescText(desc) {
+  if (typeof desc === 'string') desc = $(desc);
+  if (!desc) return '';
+  let text = '';
+  desc.childNodes.forEach(node => {
+    if (node.nodeType === 3) {
+      text += node.textContent;
+    } else if (node.classList && node.classList.contains('iv')) {
+      const inp = $('IN_' + node.dataset.id);
+      text += inp ? inp.value : '';
+    }
+  });
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function copyCardEntries(btn) {
+  const card = btn.closest('.card');
+  const entries = card.querySelectorAll('.task-entry');
+  const parts = [];
+  entries.forEach(entry => {
+    const num = entry.querySelector('.entry-num');
+    const label = num ? num.textContent : '';
+    const desc = entry.querySelector('.desc');
+    if (desc) {
+      const text = getDescText(desc);
+      if (text) parts.push(label + '\n' + text);
+    }
+  });
+  if (!parts.length) return;
+  navigator.clipboard.writeText(parts.join('\n\n')).then(() => {
+    const t = $('toast');
+    t.textContent = '✅ 已复制 ' + parts.length + ' 个任务';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1500);
+    card.querySelectorAll('.cmd-input').forEach(inp => {
+      inp.value = '';
+      const id = inp.id.replace('IN_', '');
+      const hidden = $(id);
+      if (hidden) hidden.value = '';
+    });
+  });
+}
+
+function renumberEntries(card) {
+  const entries = card.querySelectorAll('.task-entry');
+  entries.forEach((entry, i) => {
+    entry.dataset.entry = i + 1;
+    const num = entry.querySelector('.entry-num');
+    if (num) num.textContent = '任务' + (i + 1);
+  });
+}
+
+function addEntry(btn) {
+  const card = btn.closest('.card');
+  const entriesContainer = card.querySelector('.entries');
+  const firstEntry = entriesContainer.querySelector('.task-entry');
+  const firstDesc = firstEntry.querySelector('.desc');
+
+  const newEntry = document.createElement('div');
+  newEntry.className = 'task-entry';
+
+  const header = document.createElement('div');
+  header.className = 'entry-header';
+  header.innerHTML = '<span class="entry-num">任务?</span><button class="btn btn-del-entry" onclick="delEntry(this)" title="删除任务">✕</button>';
+  newEntry.appendChild(header);
+
+  const newDesc = document.createElement('div');
+  newDesc.className = 'desc';
+  newDesc.innerHTML = firstDesc.innerHTML;
+  newDesc.querySelectorAll('.iv').forEach(span => {
+    const origId = span.dataset.id;
+    const origHidden = $(origId);
+    if (origHidden && origHidden.placeholder) {
+      span.dataset.placeholder = origHidden.placeholder;
+    }
+    span.dataset.id = span.dataset.id + '_e' + (entryIdCounter++);
+  });
+  newEntry.appendChild(newDesc);
+
+  entriesContainer.appendChild(newEntry);
+  initInputsForContainer(newDesc);
+  renderDescForms();
+  renumberEntries(card);
+  newDesc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function delEntry(btn) {
+  const entry = btn.closest('.task-entry');
+  const card = btn.closest('.card');
+  const entries = card.querySelectorAll('.task-entry');
+  if (entries.length <= 1) {
+    if (confirm('确定删除整张卡片？')) {
+      card.remove();
+    }
+    return;
+  }
+  entry.remove();
+  renumberEntries(card);
+}
+
+function delCard(btn) {
+  const card = btn.closest('.card');
+  if (confirm('确定删除此卡片？')) {
+    card.remove();
+  }
+}
+
+function clearCardInputs(btn) {
+  const card = btn.closest('.card');
+  // 持仓分析：移除所有额外添加的持仓条目，保留第一条并清空
+  const stockEntries = card.querySelector('#stockEntries');
+  if (stockEntries) {
+    const entries = stockEntries.querySelectorAll('.stock-entry');
+    for (var i = entries.length - 1; i > 0; i--) {
+      entries[i].remove();
+    }
+  }
+  card.querySelectorAll('.cmd-input, .stock-input').forEach(inp => {
+    inp.value = '';
+  });
+  card.querySelectorAll('.stock-error').forEach(function(el) {
+    el.style.display = 'none';
+  });
+  card.querySelectorAll('.iv').forEach(span => {
+    const id = span.dataset.id;
+    const hidden = document.getElementById(id);
+    if (hidden) hidden.value = '';
+  });
+}
+
+function syncAll() {
+  document.querySelectorAll('.iv').forEach(span => {
+    const id = span.dataset.id;
+    const hidden = $(id);
+    const inp = $('IN_' + id);
+    if (hidden && inp) {
+      inp.value = hidden.value;
+    }
+  });
+}
+
+function addStockEntry() {
+  const container = document.getElementById('stockEntries');
+  const entry = document.createElement('div');
+  entry.className = 'stock-entry';
+  const num = container.querySelectorAll('.stock-entry').length + 1;
+  entry.dataset.stock = num;
+  entry.innerHTML = '<div class="stock-fields">' +
+    '<div class="stock-field"><span class="stock-label">股票代码</span><input class="stock-input stock-name" placeholder="股票代码"><span class="stock-error">股票代码必须为6位数字</span></div>' +
+    '<div class="stock-field"><span class="stock-label">数量</span><div class="stock-input-row"><input class="stock-input stock-qty" placeholder="数量"><span class="stock-unit">(手)</span></div></div>' +
+    '<div class="stock-field"><span class="stock-label">成本价</span><input class="stock-input stock-price" placeholder="成本价"></div>' +
+    '<button class="btn btn-del-stock" onclick="delStockEntry(this)" title="删除">✕</button>' +
+    '</div>';
+  container.appendChild(entry);
+  entry.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function delStockEntry(btn) {
+  const entry = btn.closest('.stock-entry');
+  const container = document.getElementById('stockEntries');
+  if (container.querySelectorAll('.stock-entry').length <= 1) return;
+  entry.remove();
+}
+
+function copyStockCommand() {
+  const entries = document.querySelectorAll('#stockEntries .stock-entry');
+  const stocks = [];
+  const baseCmd = '用/Users/lizonghan/Downloads/opencode日常/命令记录.md中的持仓分析命令分析并且执行第二部分，若第三部分满足条件也执行';
+  entries.forEach((entry, i) => {
+    const name = entry.querySelector('.stock-name').value || '______';
+    const qty = entry.querySelector('.stock-qty').value || '______';
+    const price = entry.querySelector('.stock-price').value || '______';
+    stocks.push('持仓' + (i + 1) + '：\n股票代码：' + name + '\n数量：' + qty + '手\n成本价：' + price);
+  });
+  const text = baseCmd + '\n\n' + stocks.join('\n\n');
+  navigator.clipboard.writeText(text).then(function() {
+    const t = $('toast');
+    t.textContent = '✅ 已复制 ' + stocks.length + ' 支持仓';
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 1500);
+  });
+  // 保存到历史
+  saveCurrentToHistory();
+}
+
+function getStockHistory() {
+  try {
+    return JSON.parse(localStorage.getItem('stockHistory') || '[]');
+  } catch(e) { return []; }
+}
+
+function saveStockHistory(data) {
+  localStorage.setItem('stockHistory', JSON.stringify(data));
+}
+
+function saveCurrentToHistory() {
+  const entries = document.querySelectorAll('#stockEntries .stock-entry');
+  let history = getStockHistory();
+  let changed = false;
+  entries.forEach(entry => {
+    const code = entry.querySelector('.stock-name').value.trim();
+    const qty = entry.querySelector('.stock-qty').value.trim();
+    const price = entry.querySelector('.stock-price').value.trim();
+    if (!code || !/^\d{6}$/.test(code)) return;
+    const idx = history.findIndex(h => h.code === code);
+    if (idx === -1) {
+      history.push({ code: code, qty: qty, price: price });
+      changed = true;
+    } else {
+      if (history[idx].qty !== qty || history[idx].price !== price) {
+        history[idx].qty = qty;
+        history[idx].price = price;
+        changed = true;
+      }
+    }
+  });
+  if (changed) {
+    saveStockHistory(history);
+  }
+}
+
+function openHistoryModal() {
+  const modal = $('historyModal');
+  modal.classList.add('open');
+  renderHistoryStocks();
+}
+
+function closeHistoryModal() {
+  $('historyModal').classList.remove('open');
+}
+
+function renderHistoryStocks() {
+  const container = $('historyEntries');
+  const empty = $('historyEmpty');
+  const history = getStockHistory();
+  container.innerHTML = '';
+  if (history.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  history.forEach(function(item, i) {
+    const div = document.createElement('div');
+    div.className = 'stock-entry';
+    div.dataset.historyIdx = i;
+    div.innerHTML = '<div class="stock-fields">' +
+      '<div class="stock-field"><span class="stock-label">股票代码</span><input class="stock-input hist-name" value="' + escapeHtml(item.code) + '" placeholder="股票代码"></div>' +
+      '<span class="stock-name-display" id="histNameDisp_' + i + '">' + (item.name ? escapeHtml(item.name) : '') + '</span>' +
+      '<div class="stock-field"><span class="stock-label">数量</span><div class="stock-input-row"><input class="stock-input hist-qty" value="' + escapeHtml(item.qty) + '" placeholder="数量"><span class="stock-unit">(手)</span></div></div>' +
+      '<div class="stock-field"><span class="stock-label">成本价</span><input class="stock-input hist-price" value="' + escapeHtml(item.price) + '" placeholder="成本价"></div>' +
+      '<button class="btn btn-fill" onclick="fillStockFromHistory(' + i + ')">填入</button>' +
+      '<button class="btn btn-del-stock" onclick="delHistoryStockEntry(this)" title="删除">✕</button>' +
+      '</div>';
+    container.appendChild(div);
+  });
+  // 已有代码的历史记录自动加载名称
+  history.forEach(function(item, i) {
+    if (item.code && !item.name) {
+      fetchStockName(item.code, 'histNameDisp_' + i, i);
+    }
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function fetchStockName(code, dispId, historyIdx) {
+  var prefix = code.startsWith('6') ? 'sh' : 'sz';
+  var url = 'https://qt.gtimg.cn/q=' + prefix + code;
+  var disp = $(dispId);
+  if (disp) disp.textContent = '查询中...';
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', url, true);
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      var text = xhr.responseText;
+      var m = text.match(/"([^"]+)"/);
+      if (m) {
+        var parts = m[1].split('~');
+        if (parts.length >= 2) {
+          var name = parts[1];
+          if (disp) disp.textContent = name;
+          // 更新内存和历史数据中的名称
+          if (historyIdx !== undefined) {
+            var history = getStockHistory();
+            if (history[historyIdx]) {
+              history[historyIdx].name = name;
+              saveStockHistory(history);
+            }
+          }
+        } else {
+          if (disp) disp.textContent = '';
+        }
+      } else {
+        if (disp) disp.textContent = '';
+      }
+    } else {
+      if (disp) disp.textContent = '';
+    }
+  };
+  xhr.onerror = function() {
+    if (disp) disp.textContent = '';
+  };
+  xhr.send();
+}
+
+function addHistoryStockEntry() {
+  const container = $('historyEntries');
+  const empty = $('historyEmpty');
+  const d = new Date();
+  const ts = d.getTime();
+  const entryId = 'new_' + ts;
+  empty.style.display = 'none';
+  const div = document.createElement('div');
+  div.className = 'stock-entry';
+  div.innerHTML = '<div class="stock-fields">' +
+    '<div class="stock-field"><span class="stock-label">股票代码</span><input class="stock-input hist-name" placeholder="股票代码"></div>' +
+    '<span class="stock-name-display" id="histNameDisp_' + entryId + '"></span>' +
+    '<div class="stock-field"><span class="stock-label">数量</span><div class="stock-input-row"><input class="stock-input hist-qty" placeholder="数量"><span class="stock-unit">(手)</span></div></div>' +
+    '<div class="stock-field"><span class="stock-label">成本价</span><input class="stock-input hist-price" placeholder="成本价"></div>' +
+    '<button class="btn btn-del-stock" onclick="delHistoryStockEntry(this)" title="删除">✕</button>' +
+    '</div>';
+  container.appendChild(div);
+  // 自动识别股票名称
+  const nameInput = div.querySelector('.hist-name');
+  nameInput.addEventListener('blur', function() {
+    const code = this.value.trim();
+    if (/^\d{6}$/.test(code)) {
+      const dispId = 'histNameDisp_' + entryId;
+      fetchStockName(code, dispId);
+    }
+  });
+  div.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function delHistoryStockEntry(btn) {
+  const entry = btn.closest('.stock-entry');
+  const container = $('historyEntries');
+  if (container.querySelectorAll('.stock-entry').length <= 1) {
+    if (!confirm('确定删除最后一条记录？')) return;
+  }
+  entry.remove();
+  if (container.querySelectorAll('.stock-entry').length === 0) {
+    $('historyEmpty').style.display = 'block';
+  }
+}
+
+function saveHistoryChanges() {
+  const entries = document.querySelectorAll('#historyEntries .stock-entry');
+  const history = [];
+  entries.forEach(entry => {
+    const code = entry.querySelector('.hist-name').value.trim();
+    const qty = entry.querySelector('.hist-qty').value.trim();
+    const price = entry.querySelector('.hist-price').value.trim();
+    if (!code) return;
+    history.push({ code: code, qty: qty, price: price });
+  });
+  saveStockHistory(history);
+  renderHistoryStocks();
+  const t = $('toast');
+  t.textContent = '💾 历史股票已保存';
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 1500);
+}
+
+function clearHistory() {
+  if (!confirm('确定清空所有历史股票数据？')) return;
+  saveStockHistory([]);
+  renderHistoryStocks();
+  const t = $('toast');
+  t.textContent = '🗑 历史股票已清空';
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 1500);
+}
+
+function fillStockFromHistory(idx) {
+  const history = getStockHistory();
+  if (idx < 0 || idx >= history.length) return;
+  const item = history[idx];
+  const container = $('stockEntries');
+  const entries = container.querySelectorAll('.stock-entry');
+  let targetEntry = null;
+  for (let i = 0; i < entries.length; i++) {
+    const nameInput = entries[i].querySelector('.stock-name');
+    if (nameInput && !nameInput.value.trim()) {
+      targetEntry = entries[i];
+      break;
+    }
+  }
+  if (!targetEntry) {
+    addStockEntry();
+    const newEntries = container.querySelectorAll('.stock-entry');
+    targetEntry = newEntries[newEntries.length - 1];
+  }
+  if (targetEntry) {
+    targetEntry.querySelector('.stock-name').value = item.code || '';
+    targetEntry.querySelector('.stock-qty').value = item.qty || '';
+    targetEntry.querySelector('.stock-price').value = item.price || '';
+    const error = targetEntry.querySelector('.stock-error');
+    if (error) error.style.display = 'none';
+  }
+  const t = $('toast');
+  t.textContent = '✅ 已填入 ' + (item.code || '股票');
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 1500);
+}
+
+// 股票代码验证
+document.addEventListener('input', function(e) {
+  if (e.target.matches('.stock-name, .hist-name')) {
+    validateStockCode(e.target);
+  }
+});
+
+function validateStockCode(input) {
+  var error = input.parentElement.querySelector('.stock-error');
+  if (!error) return;
+  var val = input.value.trim();
+  if (val.length > 0 && !/^\d{6}$/.test(val)) {
+    error.style.display = 'block';
+  } else {
+    error.style.display = 'none';
+  }
+}
+
+// 过滤标签
+(function() {
+  const categories = {
+    '日常工作': ['需求变更','验收处理','规范要求','工作日志','评审录入','周报新增','合并周报'],
+    '股票': ['持仓分析']
+  };
+  const catRow = $('filterCategoryRow');
+  const sectionRow = $('filterSectionRow');
+
+  function showSections(category) {
+    sectionRow.innerHTML = '';
+
+    var allTag = document.createElement('span');
+    allTag.className = 'tag active'; allTag.textContent = '全部';
+    allTag.onclick = function() {
+      sectionRow.querySelectorAll('.tag').forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      document.querySelectorAll('.card').forEach(function(c) {
+        c.style.display = c.dataset.category === category ? 'block' : 'none';
+      });
+    };
+    sectionRow.appendChild(allTag);
+    allTag.click();
+
+    categories[category].forEach(function(n) {
+      var t = document.createElement('span');
+      t.className = 'tag'; t.textContent = n;
+      t.onclick = (function(name) {
+        return function() {
+          sectionRow.querySelectorAll('.tag').forEach(function(t) { t.classList.remove('active'); });
+          this.classList.add('active');
+          document.querySelectorAll('.card').forEach(function(c) {
+            c.style.display = c.dataset.section === name ? 'block' : 'none';
+          });
+        };
+      })(n);
+      sectionRow.appendChild(t);
+    });
+  }
+
+  var firstCat = true;
+  for (var cat in categories) {
+    var catTag = document.createElement('span');
+    catTag.className = 'tag cat-tag'; catTag.textContent = cat;
+    if (firstCat) { catTag.classList.add('active'); firstCat = false; }
+    catTag.onclick = (function(category) {
+      return function() {
+        catRow.querySelectorAll('.tag').forEach(function(t) { t.classList.remove('active'); });
+        this.classList.add('active');
+        showSections(category);
+      };
+    })(cat);
+    catRow.appendChild(catTag);
+  }
+
+  showSections('日常工作');
+})();
+
+initInputs();
+renderDescForms();
+
+document.addEventListener('keydown', function(e) {
+  // Escape 关闭历史股票弹窗
+  if (e.key === 'Escape') {
+    const modal = $('historyModal');
+    if (modal.classList.contains('open')) closeHistoryModal();
+    return;
+  }
+  if (e.key !== 'Enter') return;
+  var target = e.target;
+  if (!target.matches('input.cmd-input, input.stock-input')) return;
+  e.preventDefault();
+
+  // 成本价回车 → 添加新持仓并聚焦到新条目的第一个输入框
+  if (target.matches('.stock-price')) {
+    addStockEntry();
+    var entries = document.querySelectorAll('#stockEntries .stock-entry');
+    var lastEntry = entries[entries.length - 1];
+    if (lastEntry) {
+      var firstInput = lastEntry.querySelector('.stock-name');
+      if (firstInput) {
+        firstInput.focus();
+        validateStockCode(firstInput);
+      }
+    }
+    return;
+  }
+
+  var inputs = Array.from(document.querySelectorAll('input.cmd-input, input.stock-input'));
+  var idx = inputs.indexOf(target);
+  if (idx !== -1 && idx < inputs.length - 1) inputs[idx + 1].focus();
+});
+</script>
+</body>
+</html>
